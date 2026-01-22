@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     // --- 설정 ---
     const MAX_FREE_USAGE = 2; // 무료 이용 제한 횟수
-    const USAGE_KEY = 'biz_calc_v3_clean_start'; // 키 변경하여 이전 기록 초기화
+    const USAGE_KEY = 'biz_calc_v4_final_fix'; // 키 변경하여 이전 기록 초기화
 
     // --- DOM 요소 ---
     const calcForm = document.getElementById('calcForm');
