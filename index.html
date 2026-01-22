@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="프리미엄 비즈니스 수익률 계산기 - 당신의 미래 가치를 확인하세요.">
+    <title>Premium Smart Calculator</title>
+    <!-- 프리미엄 폰트: Pretendard (한국어 최적화) & Inter -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.8/dist/web/static/pretendard.css" />
+    <link rel="stylesheet" href="style.css">
+    <!-- 아이콘 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="background-animation"></div>
+    
+    <main class="container">
+        <!-- 메인 계산기 카드 -->
+        <div class="calculator-card glass-effect">
+            <header class="card-header">
+                <div class="badge">PRO VERSION</div>
+                <h1>Smart ROI Calculator</h1>
+                <p>예상 수익률을 즉시 확인해보세요.</p>
+            </header>
+
+            <form id="calcForm" class="calc-form">
+                <div class="input-group">
+                    <label for="input1">
+                        <i class="fa-solid fa-sack-dollar"></i> 초기 투자금 (만원)
+                    </label>
+                    <input type="number" id="input1" placeholder="예: 1000" required inputmode="numeric">
+                </div>
+
+                <div class="input-group">
+                    <label for="input2">
+                        <i class="fa-solid fa-chart-line"></i> 목표 수익률 (%)
+                    </label>
+                    <input type="number" id="input2" placeholder="예: 5.5" step="0.1" required inputmode="decimal">
+                </div>
+
+                <div class="input-group">
+                    <label for="input3">
+                        <i class="fa-regular fa-calendar-check"></i> 투자 기간 (개월)
+                    </label>
+                    <input type="number" id="input3" placeholder="예: 12" required inputmode="numeric">
+                </div>
+
+                <div class="action-area">
+                    <button type="submit" id="calcBtn" class="btn-primary">
+                        계산하기 <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                    <p class="usage-info">무료 체험 남은 횟수: <span id="remainCount">2</span>회</p>
+                </div>
+            </form>
+
+            <div id="resultArea" class="result-area hidden">
+                <div class="result-label">예상 최종 금액</div>
+                <div class="result-value"><span id="finalResult">0</span> <span class="unit">만원</span></div>
+                <button id="resetBtn" class="btn-text">다시 계산하기</button>
+            </div>
+            
+            <!-- 결제 유도 오버레이 (숨김 상태로 시작) -->
+            <div id="paywallOverlay" class="paywall-overlay hidden">
+                <div class="lock-icon">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h2>무료 체험이 종료되었습니다</h2>
+                <p>계속해서 서비스를 이용하시려면<br>프리미엄 플랜을 구독해주세요.</p>
+                <a href="#" class="btn-premium">
+                    지금 구독하고 무제한 이용하기
+                </a>
+                <p class="sub-text">이미 회원이신가요? <a href="#">로그인</a></p>
+            </div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
