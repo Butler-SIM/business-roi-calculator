@@ -1,134 +1,104 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // --- Configuration ---
-    const MAX_FREE_USAGE = 2; // 무료 체험 횟수
-    const USAGE_KEY = 'calc_premium_usage_v1';
-    
-    // --- DOM Elements ---
+    // --- 설정 ---
+    const MAX_FREE_USAGE = 2; // 무료 이용 제한 횟수
+    const USAGE_KEY = 'calc_usage_v2'; // 키 이름 변경 (버전 관리)
+
+    // --- DOM 요소 ---
     const calcForm = document.getElementById('calcForm');
-    const input1 = document.getElementById('input1'); // 투자금
-    const input2 = document.getElementById('input2'); // 수익률
-    const input3 = document.getElementById('input3'); // 기간
-    
+    const input1 = document.getElementById('input1');
+    const input2 = document.getElementById('input2');
+    const input3 = document.getElementById('input3');
+    const calcBtn = document.getElementById('calcBtn');
+
     const resultArea = document.getElementById('resultArea');
     const finalResultFn = document.getElementById('finalResult');
-    const remainCountSpan = document.getElementById('remainCount');
-    const paywallOverlay = document.getElementById('paywallOverlay');
+    const remainCountFn = document.getElementById('remainCount');
+    const limitOverlay = document.getElementById('limitOverlay');
     const resetBtn = document.getElementById('resetBtn');
 
-    // --- Initialize ---
+    // --- 초기화 ---
     let currentUsage = parseInt(localStorage.getItem(USAGE_KEY) || '0', 10);
-    
-    // UI 초기 상태 업데이트
-    updateUsageDisplay();
-    checkPaywallStatus();
+    updateDisplay();
 
-    // --- Event Listeners ---
-    calcForm.addEventListener('submit', handleCalculation);
-    
-    resetBtn.addEventListener('click', () => {
-        // 이미 한도 초과했는지 확인
-        if (isLimitReached()) {
-            showPaywall();
+    // 초기 로딩 시 이미 한도가 초과되었다면 오버레이 표시?
+    // 요구사항: "무료 체험 횟수 소진 시... 결제 페이지로 이동할 수 있는 버튼 활성화"
+    // 해석: 계산 시도 시 막거나 진입 시 막음. 여기서는 계산 시도 시 막고, 재진입 시에도 계속 막혀있는게 자연스러움.
+    if (currentUsage >= MAX_FREE_USAGE) {
+        // 이미 횟수를 다 썼다면 계산 버튼을 비활성화하거나 바로 오버레이를 띄울 수 있음.
+        // 비즈니스 로직상 바로 안내하는게 나음.
+        // showOverlay(); (진입 시 바로 뜨면 거부감 들 수 있으니, 버튼 누르면 뜨게 하거나 폼 하단에 경고 등 선택)
+        // 여기서는 '결과 확인하기'를 눌렀을 때 또는 이미 다 쓴 상태면 버튼 텍스트 변경 등으로 유연하게 처리
+    }
+
+    // --- 이벤트 핸들러 ---
+    calcForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        // 1. 제한 확인
+        if (currentUsage >= MAX_FREE_USAGE) {
+            showOverlay();
             return;
         }
-        
-        // 폼 초기화 및 결과 숨김
+
+        // 2. 값 유효성 검사
+        const val1 = Number(input1.value);
+        const val2 = Number(input2.value);
+        const val3 = Number(input3.value);
+
+        if (!input1.value || !input2.value || !input3.value) {
+            alert("모든 값을 입력해주세요.");
+            return;
+        }
+
+        // 3. 횟수 차감 및 저장
+        currentUsage++;
+        localStorage.setItem(USAGE_KEY, currentUsage.toString());
+        updateDisplay();
+
+        // 4. 계산 로직 (예시: 원금 * (1 + 이율/100 * (개월/12))) - 단리 예시로 단순화 혹은 기존 복리 유지
+        // 여기서는 기존 복리 로직 유지하되 심플하게
+        // 공식: 투자원금 * (1 + 수익률/100)^개월수
+        const result = val1 * Math.pow((1 + val2 / 100), val3);
+        const finalValue = Math.floor(result).toLocaleString('ko-KR');
+
+        // 5. 결과 표시
+        finalResultFn.textContent = finalValue;
+        resultArea.classList.remove('hidden');
+
+        // 결과창으로 스크롤 (모바일 UX)
+        // resultArea.scrollIntoView({ behavior: 'smooth' });
+
+        // 6. 2회차 사용 직후였다면, 다음 동작을 위해 뭔가 처리가 필요할 수 있음.
+        if (currentUsage >= MAX_FREE_USAGE) {
+            // 이번 결과는 보여주고, 다음 클릭부터 막음.
+            // 버튼 텍스트 변경
+            // calcBtn.textContent = "무료 체험 종료";
+        }
+    });
+
+    resetBtn.addEventListener('click', () => {
+        if (currentUsage >= MAX_FREE_USAGE) {
+            showOverlay();
+            return;
+        }
+
         calcForm.reset();
         resultArea.classList.add('hidden');
         input1.focus();
     });
 
-    // --- Core Logic ---
-    function handleCalculation(e) {
-        e.preventDefault();
-
-        // 1. Check Usage Limit
-        if (isLimitReached()) {
-            showPaywall();
-            return; 0
-        }
-
-        // 2. Validate Inputs (HTML5 validation handles basic stuff)
-        const principal = parseFloat(input1.value); // 만원 단위
-        const rate = parseFloat(input2.value);
-        const months = parseFloat(input3.value);
-
-        if (isNaN(principal) || isNaN(rate) || isNaN(months)) {
-            alert("모든 값을 올바르게 입력해주세요.");
-            return;
-        }
-
-        // 3. Increment Usage & Save
-        currentUsage++;
-        localStorage.setItem(USAGE_KEY, currentUsage.toString());
-        updateUsageDisplay();
-
-        // 4. Calculate (복리 계산 공식 예시)
-        // 공식: 원금 * (1 + 월수익률/100)^개월수
-        // 월 수익률 단순 대입 (연수익률 아님 가정)
-        const result = principal * Math.pow((1 + rate / 100), months);
-        const finalValue = Math.floor(result); // 정수 처리
-
-        // 5. Show Result with Animation
-        resultArea.classList.remove('hidden');
-        animateValue(finalResultFn, 0, finalValue, 1500);
-        
-        // 스크롤 약간 이동 (모바일 배려)
-        if(window.innerWidth < 600) {
-            resultArea.scrollIntoView({ behavior: 'smooth', block: 'end' });
-        }
-
-        // 6. Check if this was the last free turn
-        if (currentUsage >= MAX_FREE_USAGE) {
-            // 이번 결과까지만 보여주고, 잠시 후 혹은 다음 액션에서 막기 위해 상태 체크 로직이 다음 수행 시 작동함.
-            // UX적으로: 사용자가 "어? 벌써 끝?" 하기 전에 결과는 일단 보여줌.
-        }
-    }
-
-    function isLimitReached() {
-        return currentUsage >= MAX_FREE_USAGE;
-    }
-
-    function updateUsageDisplay() {
-        // 남은 횟수 계산 (음수 방지)
+    // --- 유틸리티 ---
+    function updateDisplay() {
         const remain = Math.max(0, MAX_FREE_USAGE - currentUsage);
-        remainCountSpan.textContent = remain;
+        remainCountFn.textContent = remain;
     }
 
-    function checkPaywallStatus() {
-        // 페이지 로드 시 이미 2회 다 썼으면 오버레이
-        // 단, 요구사항상 '결과 확인 후' 차단일 수도 있으나,
-        // 여기서는 '진입 시'가 아니라 '계산 시도 시'를 주 차단 시점으로 잡았음.
-        // 다만, UI 상으로 이미 다 썼다는걸 보여주고 싶다면 아래 주석 해제.
-        /*
-        if (isLimitReached()) {
-            showPaywall();
-        }
-        */
-    }
-
-    function showPaywall() {
-        paywallOverlay.classList.remove('hidden');
-        calcForm.style.filter = 'blur(4px)'; // 뒷 배경 블러 처리 효과 강화
-    }
-
-    // --- Helper: Number Counting Animation ---
-    function animateValue(obj, start, end, duration) {
-        let startTimestamp = null;
-        const step = (timestamp) => {
-            if (!startTimestamp) startTimestamp = timestamp;
-            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-            
-            // Easing function for smooth stop (easeOutExpo)
-            const easeProgress = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
-            
-            const currentVal = Math.floor(easeProgress * (end - start) + start);
-            obj.innerHTML = new Intl.NumberFormat('ko-KR').format(currentVal);
-            
-            if (progress < 1) {
-                window.requestAnimationFrame(step);
-            }
-        };
-        window.requestAnimationFrame(step);
+    function showOverlay() {
+        limitOverlay.classList.remove('hidden');
+        // 오버레이가 뜨면 배경 스크롤이나 입력을 막는 것이 좋음
+        input1.disabled = true;
+        input2.disabled = true;
+        input3.disabled = true;
+        calcBtn.disabled = true;
     }
 });
